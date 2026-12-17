@@ -1,0 +1,1288 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Saldo">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" id="favIcon" type="image/png" sizes="192x192" href="icon-192.png?v=6">
+<link rel="apple-touch-icon" id="appleIcon" sizes="180x180" href="icon-180.png?v=6">
+<script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));</script>
+<title>Saldo — Wallet &amp; Finanze</title>
+<style>
+:root{
+  --bg:#f2f2f7;
+  --card:#ffffff;
+  --card-2:#f9f9fb;
+  --ink:#111827;
+  --muted:#6b7280;
+  --line:rgba(17,24,39,.08);
+  --green:#16a34a;
+  --green-soft:rgba(22,163,74,.12);
+  --red:#dc2626;
+  --red-soft:rgba(220,38,38,.12);
+  --blue:#2563eb;
+  --blue-soft:rgba(37,99,235,.12);
+  --amber:#d97706;
+  --amber-soft:rgba(217,119,6,.12);
+  --radius:22px;
+  --shadow:0 8px 30px rgba(0,0,0,.05);
+  --shadow-lg:0 18px 45px rgba(0,0,0,.14);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",sans-serif;overscroll-behavior-y:contain}
+.num{font-variant-numeric:tabular-nums}
+
+header{
+  position:sticky;top:0;z-index:20;
+  background:rgba(242,242,247,.82);
+  backdrop-filter:saturate(180%) blur(20px);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid var(--line);
+  padding:calc(12px + env(safe-area-inset-top)) 16px 12px;
+}
+.header-inner{max-width:920px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:750;letter-spacing:-.4px}
+.brand-badge{
+  width:34px;height:34px;border-radius:11px;overflow:hidden;
+  background:linear-gradient(135deg,#0f3d2e,#16a34a);
+  color:#fff;display:grid;place-items:center;
+  box-shadow:0 4px 12px rgba(0,0,0,.15);
+}
+.brand-badge img{width:100%;height:100%;object-fit:cover;display:block}
+.header-actions{display:flex;align-items:center;gap:8px}
+.icon-pill{
+  border:1px solid var(--line);background:rgba(255,255,255,.88);
+  color:var(--ink);border-radius:999px;padding:7px 12px;
+  font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;
+  transition:transform .12s ease;
+}
+.icon-pill:active{transform:scale(.96)}
+.icon-pill.primary{background:var(--ink);color:#fff;border-color:transparent}
+
+main{max-width:920px;margin:auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+
+.hero{
+  background:var(--card);border-radius:26px;padding:20px;
+  box-shadow:var(--shadow);border:1px solid var(--line);
+  margin-bottom:16px;
+}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.eyebrow{font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
+.hero-balance{font-size:38px;font-weight:800;letter-spacing:-1.2px;margin:4px 0 14px;line-height:1.1}
+.dist-bar{height:8px;border-radius:999px;background:#e5e7eb;overflow:hidden;display:flex;gap:2px;margin-bottom:14px}
+.dist-seg{height:100%;transition:width .35s cubic-bezier(.22,1,.36,1)}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat-chip{background:var(--card-2);border:1px solid var(--line);border-radius:15px;padding:10px 11px}
+.stat-chip small{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:3px}
+.stat-chip strong{font-size:14px;font-weight:700}
+
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 10px}
+.section-head h2{font-size:17px;font-weight:750;margin:0;letter-spacing:-.2px}
+.link-btn{background:none;border:0;color:var(--blue);font:inherit;font-size:13px;font-weight:650;cursor:pointer;padding:4px 6px}
+
+.wallet-strip{
+  display:flex;gap:12px;overflow-x:auto;padding:4px 2px 14px;
+  scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.wallet-strip::-webkit-scrollbar{display:none}
+.w-card{
+  flex:0 0 262px;height:164px;border-radius:22px;padding:18px;
+  color:#fff;position:relative;overflow:hidden;cursor:pointer;
+  scroll-snap-align:start;
+  display:flex;flex-direction:column;justify-content:space-between;
+  box-shadow:0 12px 28px rgba(0,0,0,.14);
+  transition:transform .18s cubic-bezier(.22,1,.36,1);
+  user-select:none;will-change:transform;
+}
+.w-card:active{transform:scale(.97)}
+.w-card::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 85% 15%,rgba(255,255,255,.22),transparent 52%);
+  pointer-events:none;
+}
+.w-card.theme-light{color:#111827;border:1px solid rgba(0,0,0,.08);box-shadow:0 10px 26px rgba(0,0,0,.08)}
+.w-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:1}
+.w-card-name{font-size:16px;font-weight:750;letter-spacing:-.2px;line-height:1.2}
+.w-card-sub{font-size:12px;opacity:.82;margin-top:2px}
+.w-card-mid{display:flex;align-items:center;gap:8px;font-size:12px;opacity:.85;letter-spacing:1.4px;font-weight:600;z-index:1}
+.w-card-bot{display:flex;justify-content:space-between;align-items:flex-end;z-index:1}
+.w-card-bal{font-size:23px;font-weight:800;letter-spacing:-.5px}
+.w-card-tag{font-size:11px;font-weight:650;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.18);backdrop-filter:blur(6px)}
+.w-card.theme-light .w-card-tag{background:rgba(0,0,0,.07)}
+
+.w-card-add{
+  flex:0 0 156px;height:164px;border-radius:22px;
+  border:2px dashed #cbd5e1;background:rgba(255,255,255,.65);
+  color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  cursor:pointer;scroll-snap-align:start;font-weight:650;font-size:13px;text-align:center;padding:12px;
+}
+.w-card-add .plus{width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:20px;font-weight:500}
+
+.t-emerald{background:linear-gradient(135deg,#0f3d2e 0%,#15803d 100%)}
+.t-slate{background:linear-gradient(135deg,#1e293b 0%,#0f172a 100%)}
+.t-postepay{background:linear-gradient(135deg,#facc15 0%,#eab308 55%,#1d4ed8 140%);color:#111827}
+.t-unicredit{background:linear-gradient(135deg,#b91c1c 0%,#7f1d1d 60%,#1f2937 100%)}
+.t-intesa{background:linear-gradient(135deg,#047857 0%,#065f46 55%,#0f766e 100%)}
+.t-revolut{background:linear-gradient(135deg,#312e81 0%,#4f46e5 55%,#7c3aed 100%)}
+.t-fineco{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 70%,#b45309 130%)}
+.t-paypal{background:linear-gradient(135deg,#003087 0%,#0070ba 100%)}
+.t-titanium{background:linear-gradient(135deg,#f8fafc 0%,#e2e8f0 100%)}
+.t-midnight{background:linear-gradient(135deg,#18181b 0%,#27272a 55%,#09090b 100%)}
+
+.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.q-btn{
+  background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:7px;
+  cursor:pointer;font:inherit;font-size:12px;font-weight:650;color:var(--ink);
+  box-shadow:0 4px 14px rgba(0,0,0,.03);transition:transform .12s ease;
+}
+.q-btn:active{transform:scale(.95)}
+.q-ico{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:18px;font-weight:700}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{font-size:16px;font-weight:750;margin:0 0 12px;letter-spacing:-.2px}
+.muted{color:var(--muted);font-size:13px}
+.panel{display:none;animation:fadeUp .16s ease}.panel.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+.item{padding:12px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0;padding-bottom:0}
+.item:first-child{padding-top:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.item-left{display:flex;align-items:center;gap:11px;min-width:0}
+.item-ico{
+  width:38px;height:38px;border-radius:12px;flex:0 0 38px;
+  display:grid;place-items:center;font-size:16px;font-weight:700;
+  background:var(--card-2);border:1px solid var(--line);
+}
+.item-title{font-weight:650;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.amount{font-weight:750;font-size:15px;white-space:nowrap}
+.positive{color:var(--green)}.negative{color:var(--red)}.neutral{color:var(--blue)}
+.pill{display:inline-block;font-size:11px;font-weight:650;background:#eef2ff;color:#3730a3;padding:3px 8px;border-radius:999px;margin-top:4px}
+.pill.overdue{background:var(--red-soft);color:var(--red)}
+.pill.done{background:var(--green-soft);color:var(--green)}
+.pill.pending{background:var(--amber-soft);color:var(--amber)}
+.empty{text-align:center;color:var(--muted);padding:22px 10px;font-size:13.5px}
+.notice{border-radius:18px;background:#fffbeb;border:1px solid #fde68a;padding:13px 15px;font-size:13px;color:#92400e;margin-bottom:14px}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{margin-bottom:11px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
+.field input,.field select{
+  width:100%;padding:11px 12px;border:1px solid #d1d5db;border-radius:13px;
+  background:#fff;color:var(--ink);font:inherit;min-width:0;
+}
+.field input:focus,.field select:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(17,24,39,.08)}
+.inline-add{display:flex;gap:6px;align-items:center}
+.inline-add select{flex:1}
+.btn{
+  border:0;border-radius:14px;background:var(--ink);color:#fff;
+  padding:12px 16px;font:inherit;font-size:14px;font-weight:650;cursor:pointer;
+  transition:transform .1s ease;
+}
+.btn:active{transform:scale(.98)}
+.btn.secondary{background:#e5e7eb;color:var(--ink)}
+.btn.danger{background:var(--red-soft);color:var(--red)}
+.btn.green{background:var(--green-soft);color:var(--green)}
+.btn.sm{padding:7px 11px;font-size:12.5px;border-radius:10px}
+.btn.full{width:100%}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filter-bar input,.filter-bar select{flex:1;min-width:120px;padding:9px 11px;border:1px solid #d1d5db;border-radius:12px;background:#fff;font:inherit;font-size:13.5px}
+
+/* Subscriptions / Shared Members */
+.sub-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.member-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 11px;border-radius:13px;background:var(--card-2);border:1px solid var(--line);margin-top:8px;
+}
+
+/* Category & Icon Chips */
+.chip-wrap{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.cat-chip{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
+  background:var(--card-2);border:1px solid var(--line);font-size:12.5px;font-weight:600;
+}
+.cat-chip button{border:0;background:none;color:var(--red);font-weight:700;cursor:pointer;padding:0 2px;font-size:14px}
+.icon-choices{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.icon-choice{
+  width:48px;height:48px;border-radius:14px;cursor:pointer;border:2px solid transparent;
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;overflow:hidden;
+  box-shadow:0 4px 10px rgba(0,0,0,.1);
+}
+.icon-choice.active{border-color:var(--ink);transform:scale(1.08)}
+
+/* Bottom Floating Navigation (6 tabs) */
+.bottom-nav{
+  position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  z-index:25;width:min(600px,calc(100% - 16px));
+  background:rgba(255,255,255,.88);
+  backdrop-filter:saturate(180%) blur(22px);
+  -webkit-backdrop-filter:saturate(180%) blur(22px);
+  border:1px solid rgba(17,24,39,.1);
+  border-radius:999px;padding:4px;
+  display:grid;grid-template-columns:repeat(6,1fr);gap:2px;
+  box-shadow:0 10px 35px rgba(0,0,0,.12);
+}
+.nav-btn{
+  border:0;background:transparent;color:var(--muted);
+  border-radius:999px;padding:7px 2px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  font:inherit;font-size:9.8px;font-weight:650;white-space:nowrap;
+}
+.nav-btn.active{background:var(--ink);color:#fff}
+.nav-btn svg{width:18px;height:18px}
+
+/* Modals */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.45);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:none;align-items:flex-end;justify-content:center;padding:12px;
+}
+.modal-backdrop.open{display:flex;animation:fadeIn .15s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.sheet{
+  width:100%;max-width:520px;max-height:90vh;overflow:auto;
+  background:var(--card);border-radius:26px;padding:20px;
+  box-shadow:var(--shadow-lg);animation:sheetUp .2s cubic-bezier(.22,1,.36,1);
+}
+@keyframes sheetUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sheet-head h3{margin:0;font-size:18px;font-weight:750}
+.close-x{width:32px;height:32px;border-radius:50%;border:0;background:#f3f4f6;color:var(--ink);font-size:18px;cursor:pointer;display:grid;place-items:center}
+
+.preset-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.preset-pill{
+  border:1px solid var(--line);background:var(--card-2);border-radius:999px;
+  padding:6px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+}
+.preset-pill.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.swatch-row{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.swatch.active{border-color:var(--ink);transform:scale(1.1)}
+
+/* Lock Screen */
+#lockScreen{
+  position:fixed;inset:0;z-index:100;
+  background:linear-gradient(160deg,#0f172a 0%,#111827 55%,#1e293b 100%);
+  color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px;text-align:center;
+}
+#lockScreen.open{display:flex}
+.lock-logo{width:56px;height:56px;border-radius:18px;background:rgba(255,255,255,.12);display:grid;place-items:center;margin-bottom:14px;overflow:hidden}
+.lock-logo img{width:100%;height:100%;object-fit:cover}
+.pin-dots{display:flex;gap:14px;margin:18px 0 10px}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.45);transition:background .12s,transform .12s}
+.pin-dot.filled{background:#fff;border-color:#fff;transform:scale(1.1)}
+.pin-dots.shake{animation:shake .32s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.keypad{display:grid;grid-template-columns:repeat(3,72px);gap:14px;margin-top:16px}
+.key-btn{
+  width:72px;height:72px;border-radius:50%;border:0;
+  background:rgba(255,255,255,.12);color:#fff;
+  font-size:26px;font-weight:500;cursor:pointer;display:grid;place-items:center;
+}
+.key-btn:active{background:rgba(255,255,255,.28);transform:scale(.94)}
+.key-btn.ghost{background:transparent;font-size:15px;font-weight:600}
+
+#toast{
+  position:fixed;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%) translateY(-16px);
+  z-index:80;background:rgba(17,24,39,.92);color:#fff;padding:10px 16px;border-radius:999px;
+  font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+  box-shadow:0 8px 24px rgba(0,0,0,.2);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(min-width:640px){.modal-backdrop{align-items:center}}
+@media(max-width:560px){
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .grid{grid-template-columns:1fr}
+  .hero-balance{font-size:33px}
+}
+</style>
+</head>
+<body>
+
+<div id="lockScreen" aria-hidden="true">
+  <div class="lock-logo" id="lockLogo">
+    <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="3"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+  </div>
+  <div style="font-size:20px;font-weight:750">Saldo è protetto</div>
+  <div style="font-size:13px;color:rgba(255,255,255,.7);margin-top:4px">Inserisci il tuo PIN per accedere</div>
+  <div class="pin-dots" id="pinDots"></div>
+  <div id="lockError" style="min-height:18px;font-size:12.5px;color:#fca5a5"></div>
+  <div class="keypad">
+    <button class="key-btn" data-key="1">1</button>
+    <button class="key-btn" data-key="2">2</button>
+    <button class="key-btn" data-key="3">3</button>
+    <button class="key-btn" data-key="4">4</button>
+    <button class="key-btn" data-key="5">5</button>
+    <button class="key-btn" data-key="6">6</button>
+    <button class="key-btn" data-key="7">7</button>
+    <button class="key-btn" data-key="8">8</button>
+    <button class="key-btn" data-key="9">9</button>
+    <button class="key-btn ghost" id="bioUnlockBtn" style="visibility:hidden">Face ID</button>
+    <button class="key-btn" data-key="0">0</button>
+    <button class="key-btn ghost" data-key="del">⌫</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-badge" id="brandBadge">€</div>
+      <span>Saldo</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-pill" id="lockNowBtn" title="Blocca app" style="display:none">🔒 Blocca</button>
+      <button class="icon-pill primary" id="quickAddHeaderBtn">+ Movimento</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="alerts"></div>
+
+  <!-- WALLET -->
+  <section class="panel active" id="walletPanel">
+    <div class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">Disponibilità Totale</div>
+          <div class="hero-balance num" id="balance">€ 0,00</div>
+        </div>
+        <button class="icon-pill" onclick="openAddCardModal()">+ Carta</button>
+      </div>
+      <div class="dist-bar" id="distBar"></div>
+      <div class="stats-grid">
+        <div class="stat-chip"><small>Entrate mese</small><strong class="num positive" id="monthIn">€ 0,00</strong></div>
+        <div class="stat-chip"><small>Uscite mese</small><strong class="num negative" id="monthOut">€ 0,00</strong></div>
+        <div class="stat-chip"><small>Da recuperare</small><strong class="num neutral" id="toRecover">€ 0,00</strong></div>
+        <div class="stat-chip"><small>Obiettivi</small><strong class="num" style="color:var(--amber)" id="savings">€ 0,00</strong></div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2>I tuoi Conti e Carte</h2>
+      <button class="link-btn" onclick="openAddCardModal()">+ Aggiungi conto</button>
+    </div>
+    <div class="wallet-strip" id="walletStrip"></div>
+
+    <div class="quick-grid">
+      <button class="q-btn" onclick="openMoveModal('income')"><span class="q-ico" style="background:var(--green-soft);color:var(--green)">+</span>Entrata</button>
+      <button class="q-btn" onclick="openMoveModal('expense')"><span class="q-ico" style="background:var(--red-soft);color:var(--red)">−</span>Spesa</button>
+      <button class="q-btn" onclick="openTransferModal()"><span class="q-ico" style="background:var(--blue-soft);color:var(--blue)">⇄</span>Giroconto</button>
+      <button class="q-btn" onclick="switchTab('subsPanel')"><span class="q-ico" style="background:#f3e8ff;color:#7e22ce">👥</span>Abbonamenti</button>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <h2 style="margin:0">Movimenti recenti</h2>
+        <button class="link-btn" onclick="switchTab('movementsPanel')">Vedi tutti</button>
+      </div>
+      <div id="recent"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <h2 style="margin:0">Prestiti in scadenza</h2>
+        <button class="link-btn" onclick="switchTab('loansPanel')">Gestisci</button>
+      </div>
+      <div id="dueSoon"></div>
+    </div>
+  </section>
+
+  <!-- MOVEMENTS -->
+  <section class="panel" id="movementsPanel">
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <h2 style="margin:0">Tutti i movimenti</h2>
+        <button class="btn sm" onclick="openMoveModal('expense')">+ Registra</button>
+      </div>
+      <div class="filter-bar">
+        <input id="fSearch" type="search" placeholder="Cerca nota o categoria...">
+        <select id="fAccount"><option value="">Tutti i conti</option></select>
+        <select id="fType">
+          <option value="">Tutti i tipi</option>
+          <option value="income">Entrate</option>
+          <option value="expense">Spese</option>
+          <option value="loan">Prestiti</option>
+          <option value="transfer">Giroconti</option>
+        </select>
+      </div>
+      <div id="allMovements"></div>
+    </div>
+  </section>
+
+  <!-- SUBSCRIPTIONS & SHARED EXPENSES -->
+  <section class="panel" id="subsPanel">
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <h2 style="margin:0">Abbonamenti condivisi</h2>
+        <button class="btn sm" onclick="openSubModal()">+ Nuovo</button>
+      </div>
+      <p class="muted" style="margin:0">Anticipa l'abbonamento (es. Spotify Family, Netflix, iCloud) e segna chi ti ha già dato la sua quota: ogni quota pagata registra automaticamente un'entrata sul conto scelto.</p>
+    </div>
+    <div id="subsList"></div>
+  </section>
+
+  <!-- LOANS -->
+  <section class="panel" id="loansPanel">
+    <div class="card">
+      <h2>Registra un prestito</h2>
+      <form id="loanForm">
+        <div class="field"><label>Nome della persona</label><input id="lPerson" required maxlength="80" placeholder="Es. Marco"></div>
+        <div class="grid">
+          <div class="field"><label>Importo prestato (€)</label><input id="lAmount" type="number" min="0.01" step="0.01" required placeholder="0,00"></div>
+          <div class="field"><label>Data del prestito</label><input id="lDate" type="date" required></div>
+        </div>
+        <div class="field"><label>Da quale conto/carta?</label><select id="lAccount"></select></div>
+        <div class="grid">
+          <div class="field"><label>Data prevista restituzione</label><input id="lDue" type="date"></div>
+          <div class="field"><label>Promemoria (giorni prima)</label>
+            <select id="lReminder">
+              <option value="0">Il giorno della scadenza</option>
+              <option value="1">1 giorno prima</option>
+              <option value="3" selected>3 giorni prima</option>
+              <option value="7">7 giorni prima</option>
+              <option value="14">14 giorni prima</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label>Nota (facoltativa)</label><input id="lNote" maxlength="120" placeholder="Es. restituzione in due rate"></div>
+        <button class="btn full" type="submit">Registra prestito</button>
+      </form>
+    </div>
+    <div class="card"><h2>Prestiti e rimborsi</h2><div id="loanList"></div></div>
+  </section>
+
+  <!-- SAVINGS -->
+  <section class="panel" id="savingsPanel">
+    <div class="card">
+      <h2>Obiettivi di risparmio</h2>
+      <p class="muted" style="margin-top:-4px">Riepiloga gli obiettivi che annoti separatamente; i soldi reali restano nei tuoi conti, carte o Cassaforte.</p>
+      <form id="savingForm">
+        <div class="grid">
+          <div class="field"><label>Nome obiettivo</label><input id="sName" required maxlength="80" placeholder="Es. Fondo emergenze"></div>
+          <div class="field"><label>Importo accantonato (€)</label><input id="sAmount" type="number" min="0.01" step="0.01" required placeholder="0,00"></div>
+        </div>
+        <div class="field"><label>Data</label><input id="sDate" type="date" required></div>
+        <button class="btn full" type="submit">Aggiungi obiettivo</button>
+      </form>
+    </div>
+    <div class="card"><h2>Accantonamenti registrati</h2><div id="savingList"></div></div>
+  </section>
+
+  <!-- SETTINGS: BACKUP, CATEGORIES, ICON, SECURITY -->
+  <section class="panel" id="settingsPanel">
+    <div class="card">
+      <h2>Icona dell'app</h2>
+      <p class="muted" style="margin-top:-4px">Scegli uno stile per il logo dell'app o carica una tua immagine. Puoi anche scaricarla in PNG per impostarla su iPhone.</p>
+      <div class="icon-choices" id="iconChoices"></div>
+      <div class="actions">
+        <label class="btn secondary sm" style="display:inline-flex;align-items:center">
+          Carica immagine
+          <input id="customIconInput" type="file" accept="image/*" style="display:none">
+        </label>
+        <button class="btn sm" id="downloadIconBtn">Scarica icona PNG</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Voci dei menù (Categorie)</h2>
+      <p class="muted" style="margin-top:-4px">Aggiungi nuove categorie (es. Spotify, Palestra, Rimborsi) da trovare subito nel menù a tendina di entrate e spese.</p>
+      <div class="inline-add">
+        <input id="newCatInput" maxlength="40" placeholder="Nuova categoria..." style="flex:1;padding:10px 12px;border:1px solid #d1d5db;border-radius:12px;font:inherit">
+        <button class="btn sm" id="addCatBtn" type="button">+ Aggiungi</button>
+      </div>
+      <div class="chip-wrap" id="catChips"></div>
+    </div>
+
+    <div class="card">
+      <h2>Sicurezza e accesso</h2>
+      <p class="muted" style="margin-top:-4px">Proteggi l'app con un PIN personale (salvato come hash SHA-256 locale).</p>
+      <div id="securityStatus" class="item" style="padding-top:0"></div>
+      <div class="actions" id="securityActions"></div>
+      <div class="field" style="margin-top:12px;margin-bottom:0" id="autoLockWrap">
+        <label>Blocco automatico</label>
+        <select id="autoLockSelect">
+          <option value="hidden">Quando lasci o chiudi l'app</option>
+          <option value="1m">Dopo 1 minuto di inattività</option>
+          <option value="never">Solo manuale (o all'apertura)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Backup e dati locali (JSON)</h2>
+      <p class="muted" style="margin-top:-4px">Esporta tutti i dati in un file JSON o ripristina un backup precedente.</p>
+      <div class="actions">
+        <button id="exportBtn" class="btn">Esporta backup JSON</button>
+      </div>
+      <div class="field" style="margin-top:14px">
+        <label>Ripristina da file JSON</label>
+        <input id="importFile" type="file" accept=".json,application/json">
+      </div>
+      <button id="importBtn" class="btn secondary full">Importa backup JSON</button>
+    </div>
+
+    <div class="card">
+      <h2>Zona pericolosa</h2>
+      <p class="muted" style="margin-top:-4px">Cancella tutti i dati salvati in questo browser.</p>
+      <button id="clearBtn" class="btn danger full">Cancella tutti i dati</button>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav" aria-label="Navigazione principale">
+  <button class="nav-btn active" data-tab="walletPanel">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg>
+    <span>Wallet</span>
+  </button>
+  <button class="nav-btn" data-tab="movementsPanel">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+    <span>Movimenti</span>
+  </button>
+  <button class="nav-btn" data-tab="subsPanel">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+    <span>Abbonam.</span>
+  </button>
+  <button class="nav-btn" data-tab="loansPanel">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <span>Prestiti</span>
+  </button>
+  <button class="nav-btn" data-tab="savingsPanel">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M9 11l3-3 3 3"/></svg>
+    <span>Obiettivi</span>
+  </button>
+  <button class="nav-btn" data-tab="settingsPanel">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>Dati/PIN</span>
+  </button>
+</nav>
+
+<!-- MODAL: MOVEMENT -->
+<div class="modal-backdrop" id="moveModal">
+  <div class="sheet">
+    <div class="sheet-head"><h3>Nuovo movimento</h3><button class="close-x" onclick="closeModal('moveModal')">×</button></div>
+    <form id="movementForm">
+      <div class="grid">
+        <div class="field"><label>Tipo</label>
+          <select id="mType">
+            <option value="expense">Spesa</option>
+            <option value="income">Entrata</option>
+            <option value="otherin">Rimborso / altra entrata</option>
+          </select>
+        </div>
+        <div class="field"><label>Importo (€)</label><input id="mAmount" type="number" min="0.01" step="0.01" required placeholder="0,00"></div>
+      </div>
+      <div class="grid">
+        <div class="field"><label>Conto / Carta</label><select id="mAccount"></select></div>
+        <div class="field"><label>Data</label><input id="mDate" type="date" required></div>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label>Categoria</label>
+          <div class="inline-add">
+            <select id="mCategory"></select>
+            <button type="button" class="btn secondary sm" title="Nuova categoria" onclick="quickAddCategory()">+</button>
+          </div>
+        </div>
+        <div class="field"><label>Descrizione (facoltativa)</label><input id="mNote" maxlength="120" placeholder="Es. Spotify Family"></div>
+      </div>
+      <button class="btn full" type="submit">Salva movimento</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: TRANSFER -->
+<div class="modal-backdrop" id="transferModal">
+  <div class="sheet">
+    <div class="sheet-head"><h3>Giroconto tra conti</h3><button class="close-x" onclick="closeModal('transferModal')">×</button></div>
+    <p class="muted" style="margin-top:-6px">Sposta denaro tra Portafogli, Cassaforte e le tue Carte senza alterare il saldo totale.</p>
+    <form id="transferForm">
+      <div class="grid">
+        <div class="field"><label>Da</label><select id="tFrom"></select></div>
+        <div class="field"><label>A</label><select id="tTo"></select></div>
+      </div>
+      <div class="grid">
+        <div class="field"><label>Importo (€)</label><input id="tAmount" type="number" min="0.01" step="0.01" required placeholder="0,00"></div>
+        <div class="field"><label>Data</label><input id="tDate" type="date" required></div>
+      </div>
+      <div class="field"><label>Nota (facoltativa)</label><input id="tNote" maxlength="120" placeholder="Es. ricarica PostePay"></div>
+      <button class="btn full" type="submit">Esegui giroconto</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: ADD / EDIT CARD -->
+<div class="modal-backdrop" id="cardModal">
+  <div class="sheet">
+    <div class="sheet-head"><h3 id="cardModalTitle">Aggiungi carta o conto</h3><button class="close-x" onclick="closeModal('cardModal')">×</button></div>
+    <div class="preset-row" id="cardPresets"></div>
+    <form id="cardForm">
+      <input type="hidden" id="cEditId">
+      <div class="grid">
+        <div class="field"><label>Nome conto / carta</label><input id="cName" required maxlength="40" placeholder="Es. PostePay"></div>
+        <div class="field"><label>Tipologia</label>
+          <select id="cSub">
+            <option>Carta prepagata</option><option>Conto corrente</option><option>Carta di debito</option>
+            <option>Carta di credito</option><option>Conto digitale</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="field"><label>Ultime 4 cifre (facoltative)</label><input id="cLast4" maxlength="4" inputmode="numeric" placeholder="Es. 4821"></div>
+        <div class="field" id="cInitWrap"><label>Saldo iniziale (€)</label><input id="cInit" type="number" min="0" step="0.01" placeholder="0,00"></div>
+      </div>
+      <div class="field">
+        <label>Stile carta</label>
+        <div class="swatch-row" id="swatchRow"></div>
+      </div>
+      <button class="btn full" type="submit" id="cSaveBtn">Aggiungi al Wallet</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: SUBSCRIPTION -->
+<div class="modal-backdrop" id="subModal">
+  <div class="sheet">
+    <div class="sheet-head"><h3 id="subModalTitle">Nuovo abbonamento condiviso</h3><button class="close-x" onclick="closeModal('subModal')">×</button></div>
+    <form id="subForm">
+      <div class="grid">
+        <div class="field"><label>Nome abbonamento</label><input id="subName" required maxlength="50" placeholder="Es. Spotify Family"></div>
+        <div class="field"><label>Costo totale mensile (€)</label><input id="subAmount" type="number" min="0.01" step="0.01" required placeholder="17,99"></div>
+      </div>
+      <div class="grid">
+        <div class="field"><label>Pagato con quale conto?</label><select id="subAccount"></select></div>
+        <div class="field"><label>Mese di riferimento</label><input id="subCycle" type="month" required></div>
+      </div>
+      <div class="field">
+        <label><input type="checkbox" id="subChargeNow" checked style="width:auto;margin-right:6px">Registra subito l'uscita del costo totale sul conto selezionato</label>
+      </div>
+      <div class="field">
+        <label>Persone che condividono (nome e quota €)</label>
+        <div id="subMembersDraft"></div>
+        <button type="button" class="btn secondary sm" style="margin-top:6px" onclick="addSubMemberRow()">+ Aggiungi persona</button>
+      </div>
+      <button class="btn full" type="submit">Salva abbonamento</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: MARK MEMBER PAID -->
+<div class="modal-backdrop" id="payShareModal">
+  <div class="sheet">
+    <div class="sheet-head"><h3>Registra quota ricevuta</h3><button class="close-x" onclick="closeModal('payShareModal')">×</button></div>
+    <form id="payShareForm">
+      <input type="hidden" id="psSubId"><input type="hidden" id="psMemId">
+      <p class="muted" id="psInfo" style="margin-top:-4px"></p>
+      <div class="field"><label>Su quale conto/carta hai ricevuto i soldi?</label><select id="psAccount"></select></div>
+      <div class="field"><label>Data</label><input id="psDate" type="date" required></div>
+      <button class="btn full" type="submit">Conferma incasso</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: ACCOUNT DETAIL -->
+<div class="modal-backdrop" id="accountDetailModal">
+  <div class="sheet">
+    <div class="sheet-head"><h3 id="adTitle">Dettaglio conto</h3><button class="close-x" onclick="closeModal('accountDetailModal')">×</button></div>
+    <div id="adCardPreview" style="margin-bottom:14px"></div>
+    <div class="actions" id="adActions" style="margin-bottom:16px"></div>
+    <h2 style="font-size:15px;margin:0 0 10px">Movimenti su questo conto</h2>
+    <div id="adMovements"></div>
+  </div>
+</div>
+
+<!-- MODAL: SET PIN -->
+<div class="modal-backdrop" id="pinModal">
+  <div class="sheet">
+    <div class="sheet-head"><h3>Imposta PIN di accesso</h3><button class="close-x" onclick="closeModal('pinModal')">×</button></div>
+    <form id="pinForm">
+      <div class="field"><label>Lunghezza PIN</label>
+        <select id="pinLen"><option value="4">4 cifre</option><option value="6">6 cifre</option></select>
+      </div>
+      <div class="field"><label>Nuovo PIN (solo numeri)</label><input id="pinNew" type="password" inputmode="numeric" pattern="[0-9]*" required placeholder="••••"></div>
+      <div class="field"><label>Conferma PIN</label><input id="pinConf" type="password" inputmode="numeric" pattern="[0-9]*" required placeholder="••••"></div>
+      <button class="btn full" type="submit">Attiva protezione PIN</button>
+    </form>
+  </div>
+</div>
+
+<script>
+const KEY='saldo-personal-finance-v1';
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+const euro=n=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(Number(n)||0);
+const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dateText=d=>d?new Date(d+'T12:00:00').toLocaleDateString('it-IT'):'Nessuna scadenza';
+
+const DEFAULT_ACCOUNTS=[
+  {id:'portafogli',name:'Portafogli',subtitle:'Contanti',kind:'cash',theme:'t-emerald',last4:'',builtin:true},
+  {id:'cassaforte',name:'Cassaforte',subtitle:'Soldi da parte',kind:'vault',theme:'t-slate',last4:'',builtin:true}
+];
+const DEFAULT_CATEGORIES=[
+  'Alimentari','Stipendio / compenso','Abbonamenti','Quote condivise',
+  'Trasporti / benzina','Ristoranti / bar','Shopping','Casa / bollette',
+  'Università / studio','Salute','Svago','Regali','Altro'
+];
+const ICON_STYLES=[
+  {id:'emerald',c1:'#0f3d2e',c2:'#16a34a',label:'Verde'},
+  {id:'midnight',c1:'#111827',c2:'#374151',label:'Nero Apple'},
+  {id:'blue',c1:'#1e3a8a',c2:'#2563eb',label:'Blu'},
+  {id:'purple',c1:'#4c1d95',c2:'#7c3aed',label:'Viola'},
+  {id:'crimson',c1:'#7f1d1d',c2:'#dc2626',label:'Rosso'},
+  {id:'gold',c1:'#92400e',c2:'#d97706',label:'Oro'}
+];
+const PRESETS=[
+  {name:'PostePay',sub:'Carta prepagata',theme:'t-postepay'},
+  {name:'UniCredit',sub:'Conto corrente',theme:'t-unicredit'},
+  {name:'Intesa Sanpaolo',sub:'Conto corrente',theme:'t-intesa'},
+  {name:'Revolut',sub:'Conto digitale',theme:'t-revolut'},
+  {name:'Fineco',sub:'Conto corrente',theme:'t-fineco'},
+  {name:'PayPal',sub:'Conto digitale',theme:'t-paypal'},
+  {name:'Apple Card',sub:'Carta di credito',theme:'t-titanium'},
+  {name:'Altra carta',sub:'Carta di debito',theme:'t-midnight'}
+];
+const THEMES=[
+  {id:'t-postepay',label:'PostePay',light:true},{id:'t-unicredit',label:'UniCredit',light:false},
+  {id:'t-intesa',label:'Intesa',light:false},{id:'t-revolut',label:'Revolut',light:false},
+  {id:'t-fineco',label:'Fineco',light:false},{id:'t-paypal',label:'PayPal',light:false},
+  {id:'t-titanium',label:'Titanium',light:true},{id:'t-midnight',label:'Midnight',light:false},
+  {id:'t-emerald',label:'Emerald',light:false},{id:'t-slate',label:'Slate',light:false}
+];
+
+function emptyDB(){
+  return {
+    accounts:structuredClone(DEFAULT_ACCOUNTS),
+    categories:[...DEFAULT_CATEGORIES],
+    subscriptions:[],
+    movements:[],loans:[],savings:[],
+    appearance:{iconStyle:'emerald',customIcon:null},
+    security:{pinHash:null,pinLength:4,biometricId:null,autoLock:'hidden'}
+  };
+}
+function normalizeDB(raw){
+  const base=emptyDB();
+  const d=raw&&typeof raw==='object'?raw:{};
+  const accs=Array.isArray(d.accounts)?d.accounts.filter(a=>a&&a.id&&a.name):[];
+  DEFAULT_ACCOUNTS.forEach(def=>{if(!accs.some(a=>a.id===def.id))accs.unshift(structuredClone(def))});
+  const cats=Array.isArray(d.categories)&&d.categories.length?d.categories:[...DEFAULT_CATEGORIES];
+  return {
+    accounts:accs,
+    categories:cats,
+    subscriptions:Array.isArray(d.subscriptions)?d.subscriptions:[],
+    movements:Array.isArray(d.movements)?d.movements:[],
+    loans:Array.isArray(d.loans)?d.loans:[],
+    savings:Array.isArray(d.savings)?d.savings:[],
+    appearance:{...base.appearance,...(d.appearance||{})},
+    security:{...base.security,...(d.security||{})}
+  };
+}
+
+let db;
+try{db=normalizeDB(JSON.parse(localStorage.getItem(KEY)))}catch(e){db=emptyDB()}
+let selectedTheme='t-postepay',activeDetailAcc=null,pinBuffer='',isLocked=Boolean(db.security.pinHash),lastHiddenAt=0;
+
+const persist=()=>{localStorage.setItem(KEY,JSON.stringify(db));render()};
+const toast=msg=>{const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('show'),2000)};
+
+const accountById=id=>db.accounts.find(a=>a.id===id)||db.accounts[0];
+const accountOf=m=>m.account||'portafogli';
+const labelAccount=id=>accountById(id).name;
+const isTransfer=m=>m.type==='transfer_in'||m.type==='transfer_out';
+const signed=m=>(['income','otherin','transfer_in'].includes(m.type)?1:-1)*Number(m.amount);
+const remaining=l=>Math.max(0,Number(l.amount)-(l.repayments||[]).reduce((s,r)=>s+Number(r.amount),0));
+const labelType=t=>({income:'Entrata',expense:'Spesa',loan:'Prestito concesso',otherin:'Rimborso / entrata',transfer_in:'Giroconto in entrata',transfer_out:'Giroconto in uscita'})[t]||t;
+const accountBalance=id=>db.movements.filter(m=>accountOf(m)===id).reduce((s,m)=>s+signed(m),0);
+
+function addMovement(type,amount,date,category,note,link,account){
+  db.movements.push({id:crypto.randomUUID(),type,amount:Number(amount),date,category,note,link:link||null,account:account||'portafogli'});
+}
+function addTransfer(fromAcc,toAcc,amount,date,note){
+  const linkId='tr_'+crypto.randomUUID(),clean=note?note.trim():'';
+  addMovement('transfer_out',amount,date,'Giroconto',clean?`${clean} (verso ${labelAccount(toAcc)})`:`Giroconto verso ${labelAccount(toAcc)}`,linkId,fromAcc);
+  addMovement('transfer_in',amount,date,'Giroconto',clean?`${clean} (da ${labelAccount(fromAcc)})`:`Giroconto da ${labelAccount(fromAcc)}`,linkId,toAcc);
+}
+
+/* App Icon Customizer */
+function makeIconDataURL(styleObj){
+  const c=document.createElement('canvas');c.width=180;c.height=180;
+  const ctx=c.getContext('2d');
+  const g=ctx.createLinearGradient(0,0,180,180);
+  g.addColorStop(0,styleObj.c1);g.addColorStop(1,styleObj.c2);
+  ctx.fillStyle=g;ctx.fillRect(0,0,180,180);
+  ctx.fillStyle='#ffffff';ctx.font='bold 104px -apple-system,BlinkMacSystemFont,sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('€',90,95);
+  return c.toDataURL('image/png');
+}
+function currentIconURL(){
+  if(db.appearance.iconStyle==='custom'&&db.appearance.customIcon)return db.appearance.customIcon;
+  const st=ICON_STYLES.find(s=>s.id===db.appearance.iconStyle)||ICON_STYLES[0];
+  return makeIconDataURL(st);
+}
+function applyAppIcon(){
+  const url=currentIconURL();
+  $('brandBadge').innerHTML=`<img src="${url}" alt="Saldo">`;
+  $('lockLogo').innerHTML=`<img src="${url}" alt="Saldo">`;
+  $('favIcon').href=url;
+  $('appleIcon').href=url;
+}
+function renderIconChoices(){
+  const cur=db.appearance.iconStyle;
+  let html=ICON_STYLES.map(s=>`<div class="icon-choice ${cur===s.id?'active':''}" style="background:linear-gradient(135deg,${s.c1},${s.c2})" title="${s.label}" onclick="setIconStyle('${s.id}')">€</div>`).join('');
+  if(db.appearance.customIcon){
+    html+=`<div class="icon-choice ${cur==='custom'?'active':''}" onclick="setIconStyle('custom')"><img src="${db.appearance.customIcon}" style="width:100%;height:100%;object-fit:cover"></div>`;
+  }
+  $('iconChoices').innerHTML=html;
+}
+window.setIconStyle=id=>{db.appearance.iconStyle=id;applyAppIcon();persist();toast('Icona aggiornata')};
+$('customIconInput').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const img=new Image(),r=new FileReader();
+  r.onload=()=>{
+    img.onload=()=>{
+      const c=document.createElement('canvas');c.width=180;c.height=180;
+      const ctx=c.getContext('2d');
+      const min=Math.min(img.width,img.height),sx=(img.width-min)/2,sy=(img.height-min)/2;
+      ctx.drawImage(img,sx,sy,min,min,0,0,180,180);
+      db.appearance.customIcon=c.toDataURL('image/png');
+      db.appearance.iconStyle='custom';
+      applyAppIcon();persist();toast('Icona personalizzata salvata');
+    };
+    img.src=r.result;
+  };
+  r.readAsDataURL(f);
+});
+$('downloadIconBtn').onclick=()=>{
+  const a=document.createElement('a');a.href=currentIconURL();a.download='saldo-icona.png';a.click();
+};
+
+/* Categories */
+function populateCategories(){
+  const opts=db.categories.map(c=>`<option value="${safe(c)}">${safe(c)}</option>`).join('');
+  const el=$('mCategory'),prev=el.value;
+  el.innerHTML=opts;
+  if(prev&&db.categories.includes(prev))el.value=prev;
+  $('catChips').innerHTML=db.categories.map((c,i)=>`<span class="cat-chip">${safe(c)}${db.categories.length>1?`<button type="button" onclick="removeCategory(${i})" title="Rimuovi">×</button>`:''}</span>`).join('');
+}
+window.quickAddCategory=()=>{
+  const name=prompt('Nome nuova categoria (es. Spotify Family, Palestra):');
+  if(!name||!name.trim())return;
+  const clean=name.trim();
+  if(!db.categories.includes(clean))db.categories.push(clean);
+  persist();
+  $('mCategory').value=clean;
+  toast('Categoria aggiunta');
+};
+$('addCatBtn').onclick=()=>{
+  const val=$('newCatInput').value.trim();if(!val)return;
+  if(!db.categories.includes(val))db.categories.push(val);
+  $('newCatInput').value='';
+  persist();toast('Categoria aggiunta');
+};
+window.removeCategory=idx=>{db.categories.splice(idx,1);persist()};
+
+/* Navigation & Modals */
+window.switchTab=tabId=>{
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tabId));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===tabId));
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+window.openModal=id=>$(id).classList.add('open');
+window.closeModal=id=>$(id).classList.remove('open');
+document.querySelectorAll('.modal-backdrop').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
+
+window.openMoveModal=(defaultType='expense',defaultAcc=null)=>{
+  populateAccountSelects();populateCategories();
+  $('mType').value=defaultType;
+  if(defaultAcc)$('mAccount').value=defaultAcc;
+  $('mDate').value=today();
+  openModal('moveModal');
+};
+$('quickAddHeaderBtn').onclick=()=>openMoveModal('expense');
+
+window.openTransferModal=(fromAcc=null)=>{
+  populateAccountSelects();
+  if(fromAcc)$('tFrom').value=fromAcc;
+  if($('tFrom').value===$('tTo').value&&db.accounts.length>1)$('tTo').value=db.accounts.find(a=>a.id!==$('tFrom').value).id;
+  $('tDate').value=today();
+  openModal('transferModal');
+};
+
+window.openAddCardModal=(editId=null)=>{
+  $('cEditId').value=editId||'';
+  $('cardPresets').innerHTML=editId?'':PRESETS.map((p,i)=>`<button type="button" class="preset-pill" onclick="applyPreset(${i},this)">${safe(p.name)}</button>`).join('');
+  if(editId){
+    const a=accountById(editId);
+    $('cardModalTitle').textContent='Modifica conto / carta';
+    $('cName').value=a.name;$('cSub').value=a.subtitle||'Carta prepagata';$('cLast4').value=a.last4||'';
+    selectedTheme=a.theme||'t-midnight';$('cInitWrap').style.display='none';$('cSaveBtn').textContent='Salva modifiche';
+  }else{
+    $('cardModalTitle').textContent='Aggiungi carta o conto';$('cardForm').reset();
+    selectedTheme='t-postepay';$('cInitWrap').style.display='block';$('cSaveBtn').textContent='Aggiungi al Wallet';
+  }
+  renderSwatches();openModal('cardModal');
+};
+window.applyPreset=(idx,el)=>{
+  const p=PRESETS[idx];
+  $('cName').value=p.name==='Altra carta'?'':p.name;$('cSub').value=p.sub;selectedTheme=p.theme;
+  document.querySelectorAll('.preset-pill').forEach(b=>b.classList.toggle('active',b===el));renderSwatches();
+};
+function renderSwatches(){$('swatchRow').innerHTML=THEMES.map(t=>`<div class="swatch ${t.id} ${selectedTheme===t.id?'active':''}" title="${t.label}" onclick="pickTheme('${t.id}')"></div>`).join('')}
+window.pickTheme=id=>{selectedTheme=id;renderSwatches()};
+
+function cardHTML(acc,clickable=true){
+  const tMeta=THEMES.find(t=>t.id===acc.theme)||{light:false},bal=accountBalance(acc.id);
+  const tag=acc.id==='portafogli'?'Contanti':acc.id==='cassaforte'?'Risparmio':(acc.last4?`•••• ${safe(acc.last4)}`:'Carta / Conto');
+  const nfc=`<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="opacity:.75"><path d="M6 8.5a7 7 0 0 1 0 7M10 6a11 11 0 0 1 0 12M14 3.5a15 15 0 0 1 0 17"/></svg>`;
+  return `<div class="w-card ${safe(acc.theme)} ${tMeta.light?'theme-light':''}" ${clickable?`onclick="openAccountDetail('${acc.id}')"`:''}>
+    <div class="w-card-top"><div><div class="w-card-name">${safe(acc.name)}</div><div class="w-card-sub">${safe(acc.subtitle||'')}</div></div>${nfc}</div>
+    <div class="w-card-mid">${acc.last4?`•••• •••• •••• ${safe(acc.last4)}`:(acc.builtin?'SEZIONE PERSONALE':'CONTO COLLEGATO')}</div>
+    <div class="w-card-bot"><div class="w-card-bal num">${euro(bal)}</div><div class="w-card-tag">${tag}</div></div>
+  </div>`;
+}
+
+window.openAccountDetail=id=>{
+  activeDetailAcc=id;
+  const acc=accountById(id);
+  $('adTitle').textContent=acc.name;
+  $('adCardPreview').innerHTML=cardHTML(acc,false);
+  $('adActions').innerHTML=`
+    <button class="btn sm" onclick="closeModal('accountDetailModal');openMoveModal('income','${id}')">+ Entrata</button>
+    <button class="btn sm secondary" onclick="closeModal('accountDetailModal');openMoveModal('expense','${id}')">− Spesa</button>
+    <button class="btn sm secondary" onclick="closeModal('accountDetailModal');openTransferModal('${id}')">⇄ Giroconto</button>
+    ${!acc.builtin?`<button class="btn sm secondary" onclick="closeModal('accountDetailModal');openAddCardModal('${id}')">Modifica</button><button class="btn sm danger" onclick="deleteAccount('${id}')">Elimina</button>`:''}`;
+  const movs=db.movements.filter(m=>accountOf(m)===id).sort((a,b)=>b.date.localeCompare(a.date));
+  $('adMovements').innerHTML=movs.length?movs.map(m=>movementHTML(m,true)).join(''):'<div class="empty">Nessun movimento su questo conto.</div>';
+  openModal('accountDetailModal');
+};
+window.deleteAccount=id=>{
+  const acc=accountById(id);if(acc.builtin)return;
+  const count=db.movements.filter(m=>accountOf(m)===id).length;
+  if(!confirm(count?`Eliminare "${acc.name}"? I ${count} movimenti collegati verranno spostati nel Portafogli.`:`Eliminare la carta "${acc.name}"?`))return;
+  db.movements.forEach(m=>{if(accountOf(m)===id)m.account='portafogli'});
+  db.loans.forEach(l=>{if(l.account===id)l.account='portafogli'});
+  db.accounts=db.accounts.filter(a=>a.id!==id);
+  closeModal('accountDetailModal');persist();toast('Conto eliminato');
+};
+
+function populateAccountSelects(){
+  const opts=db.accounts.map(a=>`<option value="${a.id}">${safe(a.name)}${a.last4?' (•••• '+safe(a.last4)+')':''}</option>`).join('');
+  ['mAccount','lAccount','tFrom','tTo','subAccount','psAccount'].forEach(id=>{
+    const el=$(id);if(!el)return;const prev=el.value;el.innerHTML=opts;
+    if(prev&&db.accounts.some(a=>a.id===prev))el.value=prev;
+  });
+  const fPrev=$('fAccount').value;
+  $('fAccount').innerHTML='<option value="">Tutti i conti</option>'+opts;
+  if(fPrev)$('fAccount').value=fPrev;
+}
+
+/* Subscriptions / Shared */
+window.openSubModal=()=>{
+  populateAccountSelects();
+  $('subForm').reset();
+  $('subCycle').value=today().slice(0,7);
+  $('subMembersDraft').innerHTML='';
+  addSubMemberRow();addSubMemberRow();
+  openModal('subModal');
+};
+window.addSubMemberRow=()=>{
+  const row=document.createElement('div');
+  row.className='grid';row.style.marginBottom='6px';
+  row.innerHTML=`<input class="sm-name" placeholder="Nome (es. Marco)" maxlength="40" style="padding:9px 11px;border:1px solid #d1d5db;border-radius:11px;font:inherit"><input class="sm-share" type="number" min="0.01" step="0.01" placeholder="Quota €" style="padding:9px 11px;border:1px solid #d1d5db;border-radius:11px;font:inherit">`;
+  $('subMembersDraft').appendChild(row);
+};
+$('subForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('subName').value.trim(),amount=Number($('subAmount').value),acc=$('subAccount').value,cycle=$('subCycle').value;
+  if(!name||amount<=0)return;
+  const members=[];
+  $('subMembersDraft').querySelectorAll('.grid').forEach(g=>{
+    const mn=g.querySelector('.sm-name').value.trim(),ms=Number(g.querySelector('.sm-share').value);
+    if(mn&&ms>0)members.push({id:crypto.randomUUID(),name:mn,share:ms,paid:false,paidAccount:null,paidDate:null});
+  });
+  const subId='sub_'+crypto.randomUUID().slice(0,8);
+  db.subscriptions.push({id:subId,name,amount,account:acc,cycle,members});
+  if($('subChargeNow').checked){
+    addMovement('expense',amount,today(),'Abbonamenti',`Rinnovo ${name} (${cycle})`,subId,acc);
+  }
+  closeModal('subModal');persist();toast('Abbonamento salvato');
+});
+
+window.openPayShare=(subId,memId)=>{
+  const sub=db.subscriptions.find(s=>s.id===subId);if(!sub)return;
+  const mem=sub.members.find(m=>m.id===memId);if(!mem)return;
+  populateAccountSelects();
+  $('psSubId').value=subId;$('psMemId').value=memId;
+  $('psInfo').textContent=`${mem.name} ti sta dando ${euro(mem.share)} per ${sub.name} (${sub.cycle}).`;
+  $('psDate').value=today();
+  openModal('payShareModal');
+};
+$('payShareForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const sub=db.subscriptions.find(s=>s.id===$('psSubId').value);if(!sub)return;
+  const mem=sub.members.find(m=>m.id===$('psMemId').value);if(!mem)return;
+  const acc=$('psAccount').value,date=$('psDate').value;
+  mem.paid=true;mem.paidAccount=acc;mem.paidDate=date;
+  addMovement('otherin',mem.share,date,'Quote condivise',`Quota ${sub.name} da ${mem.name}`,sub.id,acc);
+  closeModal('payShareModal');persist();toast(`Quota di ${mem.name} registrata`);
+});
+window.renewSubscription=subId=>{
+  const sub=db.subscriptions.find(s=>s.id===subId);if(!sub)return;
+  const nextMonth=new Date(sub.cycle+'-01T12:00:00');
+  nextMonth.setMonth(nextMonth.getMonth()+1);
+  const defCycle=nextMonth.toISOString().slice(0,7);
+  const newCycle=prompt(`Nuovo mese di riferimento (AAAA-MM) per ${sub.name}:`,defCycle);
+  if(!newCycle||!/^\d{4}-\d{2}$/.test(newCycle))return;
+  sub.cycle=newCycle;
+  sub.members.forEach(m=>{m.paid=false;m.paidAccount=null;m.paidDate=null});
+  addMovement('expense',sub.amount,today(),'Abbonamenti',`Rinnovo ${sub.name} (${newCycle})`,sub.id,sub.account);
+  persist();toast(`Rinnovato per ${newCycle}`);
+};
+window.deleteSubscription=subId=>{
+  if(!confirm('Eliminare questo abbonamento condiviso? (I movimenti già registrati restano nello storico)'))return;
+  db.subscriptions=db.subscriptions.filter(s=>s.id!==subId);persist();toast('Abbonamento eliminato');
+};
+
+function renderSubscriptions(){
+  if(!db.subscriptions.length){
+    $('subsList').innerHTML='<div class="card"><div class="empty">Nessun abbonamento condiviso. Tocca <strong>+ Nuovo</strong> per aggiungere es. Spotify Family o Netflix.</div></div>';
+    return;
+  }
+  $('subsList').innerHTML=db.subscriptions.map(sub=>{
+    const totalShares=sub.members.reduce((s,m)=>s+Number(m.share),0);
+    const collected=sub.members.filter(m=>m.paid).reduce((s,m)=>s+Number(m.share),0);
+    const pending=Math.max(0,totalShares-collected);
+    return `<div class="sub-card">
+      <div class="row">
+        <div>
+          <div class="item-title" style="font-size:16px">${safe(sub.name)}</div>
+          <div class="item-sub">Mese: <strong>${safe(sub.cycle)}</strong> · Anticipato da ${safe(labelAccount(sub.account))}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="amount num negative">−${euro(sub.amount)}</div>
+          <div class="item-sub">${pending>0?`Da ricevere: ${euro(pending)}`:'Tutte le quote incassate ✓'}</div>
+        </div>
+      </div>
+      ${sub.members.map(m=>`<div class="member-row">
+        <div>
+          <div style="font-weight:650;font-size:14px">${safe(m.name)} <span class="num muted">(${euro(m.share)})</span></div>
+          <span class="pill ${m.paid?'done':'pending'}">${m.paid?`Pagato il ${dateText(m.paidDate)} su ${safe(labelAccount(m.paidAccount))}`:'In attesa di quota'}</span>
+        </div>
+        ${m.paid?'':`<button class="btn green sm" onclick="openPayShare('${sub.id}','${m.id}')">Segna pagato</button>`}
+      </div>`).join('')}
+      <div class="actions" style="margin-top:12px">
+        <button class="btn secondary sm" onclick="renewSubscription('${sub.id}')">↻ Nuovo mese</button>
+        <button class="btn danger sm" onclick="deleteSubscription('${sub.id}')">Elimina</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* Movements Rendering (separated for fast filtering) */
+function movementHTML(m,withDelete=false){
+  const s=signed(m),tr=isTransfer(m);
+  const colorClass=tr?'neutral':(s>=0?'positive':'negative');
+  const ico=tr?'⇄':(s>=0?'↓':'↑');
+  const icoStyle=tr?'background:var(--blue-soft);color:var(--blue)':(s>=0?'background:var(--green-soft);color:var(--green)':'background:var(--red-soft);color:var(--red)');
+  return `<div class="item">
+    <div class="row">
+      <div class="item-left">
+        <div class="item-ico" style="${icoStyle}">${ico}</div>
+        <div style="min-width:0">
+          <div class="item-title">${safe(m.note||m.category||labelType(m.type))}</div>
+          <div class="item-sub">${dateText(m.date)} · ${safe(m.category||labelType(m.type))} · ${safe(labelAccount(accountOf(m)))}</div>
+        </div>
+      </div>
+      <div class="amount num ${colorClass}">${s>=0?'+':'−'}${euro(Math.abs(s))}</div>
+    </div>
+    ${withDelete?`<div class="actions"><button class="btn danger sm" onclick="deleteMovement('${m.id}')">Elimina</button></div>`:''}
+  </div>`;
+}
+function renderFilteredMovements(){
+  const sorted=[...db.movements].sort((a,b)=>b.date.localeCompare(a.date));
+  const q=$('fSearch').value.trim().toLowerCase(),fa=$('fAccount').value,ft=$('fType').value;
+  const filtered=sorted.filter(m=>{
+    if(fa&&accountOf(m)!==fa)return false;
+    if(ft==='transfer'&&!isTransfer(m))return false;
+    if(ft&&ft!=='transfer'&&m.type!==ft)return false;
+    if(q&&!`${m.note||''} ${m.category||''} ${labelAccount(accountOf(m))}`.toLowerCase().includes(q))return false;
+    return true;
+  });
+  $('allMovements').innerHTML=filtered.length?filtered.map(m=>movementHTML(m,true)).join(''):'<div class="empty">Nessun movimento trovato.</div>';
+}
+
+function loanHTML(l,full){
+  const rem=remaining(l),days=l.due?Math.round((new Date(l.due+'T12:00:00')-new Date(today()+'T12:00:00'))/86400000):null;
+  const pill=rem<=0?'Restituito':days!==null&&days<0?'Scaduto':l.due?'Scadenza '+dateText(l.due):'Senza scadenza';
+  const pillCls=rem<=0?'done':(days!==null&&days<0?'overdue':'');
+  return `<div class="item">
+    <div class="row">
+      <div><div class="item-title">${safe(l.person)}</div><div class="item-sub">Prestati ${euro(l.amount)} · ${dateText(l.date)} · da ${safe(labelAccount(l.account||'portafogli'))}</div><span class="pill ${pillCls}">${pill}</span>${l.note?`<div class="item-sub">${safe(l.note)}</div>`:''}</div>
+      <div style="text-align:right"><div class="amount num">${euro(rem)}</div><div class="item-sub">residuo</div></div>
+    </div>
+    ${l.repayments?.length?`<div class="item-sub" style="margin-top:8px">Rimborsi: ${l.repayments.map(r=>`${euro(r.amount)} (${dateText(r.date)})`).join(', ')}</div>`:''}
+    ${full&&rem>0?`<div class="actions"><button class="btn sm" onclick="repay('${l.id}')">Registra rimborso</button><button class="btn secondary sm" onclick="editDue('${l.id}')">Modifica scadenza</button></div>`:''}
+    ${full?`<div class="actions"><button class="btn danger sm" onclick="deleteLoan('${l.id}')">Elimina prestito</button></div>`:''}
+  </div>`;
+}
+
+function render(){
+  populateAccountSelects();populateCategories();renderIconChoices();
+  const month=today().slice(0,7);
+  $('balance').textContent=euro(db.movements.reduce((s,m)=>s+signed(m),0));
+  $('monthIn').textContent=euro(db.movements.filter(m=>!isTransfer(m)&&m.date?.startsWith(month)&&signed(m)>0).reduce((s,m)=>s+signed(m),0));
+  $('monthOut').textContent=euro(-db.movements.filter(m=>!isTransfer(m)&&m.date?.startsWith(month)&&signed(m)<0).reduce((s,m)=>s+signed(m),0));
+  $('toRecover').textContent=euro(db.loans.reduce((s,l)=>s+remaining(l),0));
+  $('savings').textContent=euro(db.savings.reduce((s,x)=>s+Number(x.amount),0));
+
+  const posAccs=db.accounts.map(a=>({a,val:Math.max(0,accountBalance(a.id))})).filter(x=>x.val>0);
+  const posSum=posAccs.reduce((s,x)=>s+x.val,0);
+  const segColors=['#16a34a','#0f172a','#eab308','#dc2626','#2563eb','#7c3aed','#0891b2'];
+  $('distBar').innerHTML=posSum>0?posAccs.map((x,i)=>`<div class="dist-seg" style="width:${(x.val/posSum*100).toFixed(1)}%;background:${segColors[i%segColors.length]}"></div>`).join(''):'<div class="dist-seg" style="width:100%;background:#e5e7eb"></div>';
+
+  $('walletStrip').innerHTML=db.accounts.map(a=>cardHTML(a,true)).join('')+`<div class="w-card-add" onclick="openAddCardModal()"><div class="plus">+</div><div>Aggiungi<br>carta o conto</div></div>`;
+
+  const recent=[...db.movements].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  $('recent').innerHTML=recent.length?recent.map(m=>movementHTML(m,false)).join(''):'<div class="empty">Ancora nessun movimento.</div>';
+  renderFilteredMovements();
+  renderSubscriptions();
+
+  const due=db.loans.filter(l=>remaining(l)>0&&l.due).sort((a,b)=>a.due.localeCompare(b.due));
+  $('dueSoon').innerHTML=due.length?due.slice(0,4).map(l=>loanHTML(l,false)).join(''):'<div class="empty">Nessun prestito aperto con scadenza.</div>';
+  $('loanList').innerHTML=db.loans.length?[...db.loans].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')).map(l=>loanHTML(l,true)).join(''):'<div class="empty">Non hai ancora registrato prestiti.</div>';
+  $('savingList').innerHTML=db.savings.length?[...db.savings].sort((a,b)=>b.date.localeCompare(a.date)).map(s=>`<div class="item"><div class="row"><div><div class="item-title">${safe(s.name)}</div><div class="item-sub">${dateText(s.date)}</div></div><div class="amount num">${euro(s.amount)}</div></div><div class="actions"><button class="btn danger sm" onclick="deleteSaving('${s.id}')">Elimina</button></div></div>`).join(''):'<div class="empty">Nessun obiettivo registrato.</div>';
+
+  const alerts=[];
+  db.loans.forEach(l=>{if(remaining(l)<=0||!l.due)return;const days=Math.round((new Date(l.due+'T12:00:00')-new Date(today()+'T12:00:00'))/86400000);if(days<=Number(l.reminder||0))alerts.push({l,days})});
+  $('alerts').innerHTML=alerts.length?`<div class="notice"><strong>Promemoria prestiti</strong><br>${alerts.map(a=>`${safe(a.l.person)}: ${a.days<0?'scaduto da '+Math.abs(a.days)+' giorni':a.days===0?'scade oggi':'scade tra '+a.days+' giorni'} — ${euro(remaining(a.l))} da ricevere`).join('<br>')}</div>`:'';
+  renderSecurityUI();
+}
+
+/* Forms & Events */
+$('movementForm').addEventListener('submit',e=>{
+  e.preventDefault();const amount=Number($('mAmount').value);if(amount<=0)return;
+  addMovement($('mType').value,amount,$('mDate').value,$('mCategory').value,$('mNote').value.trim(),null,$('mAccount').value);
+  $('movementForm').reset();closeModal('moveModal');persist();toast('Movimento salvato');
+});
+$('transferForm').addEventListener('submit',e=>{
+  e.preventDefault();const from=$('tFrom').value,to=$('tTo').value,amount=Number($('tAmount').value);
+  if(from===to){alert('Seleziona due conti diversi.');return}if(amount<=0)return;
+  addTransfer(from,to,amount,$('tDate').value,$('tNote').value);
+  $('transferForm').reset();closeModal('transferModal');persist();toast('Giroconto completato');
+});
+$('cardForm').addEventListener('submit',e=>{
+  e.preventDefault();const editId=$('cEditId').value,name=$('cName').value.trim(),subtitle=$('cSub').value,last4=$('cLast4').value.replace(/\D/g,'').slice(0,4);
+  if(!name)return;
+  if(editId){const acc=accountById(editId);acc.name=name;acc.subtitle=subtitle;acc.last4=last4;acc.theme=selectedTheme;toast('Carta aggiornata')}
+  else{const id='acc_'+crypto.randomUUID().slice(0,8);db.accounts.push({id,name,subtitle,kind:'card',theme:selectedTheme,last4,builtin:false});const init=Number($('cInit').value);if(init>0)addMovement('income',init,today(),'Saldo iniziale',`Saldo iniziale ${name}`,null,id);toast('Carta aggiunta')}
+  closeModal('cardModal');persist();
+});
+$('loanForm').addEventListener('submit',e=>{
+  e.preventDefault();const amount=Number($('lAmount').value);if(amount<=0)return;
+  const l={id:crypto.randomUUID(),person:$('lPerson').value.trim(),amount,date:$('lDate').value,due:$('lDue').value,reminder:Number($('lReminder').value),note:$('lNote').value.trim(),account:$('lAccount').value,repayments:[]};
+  db.loans.push(l);addMovement('loan',amount,l.date,'Prestito personale','Prestito a '+l.person,l.id,l.account);
+  $('loanForm').reset();$('lDate').value=today();persist();toast('Prestito registrato');
+});
+$('savingForm').addEventListener('submit',e=>{
+  e.preventDefault();db.savings.push({id:crypto.randomUUID(),name:$('sName').value.trim(),amount:Number($('sAmount').value),date:$('sDate').value});
+  $('savingForm').reset();$('sDate').value=today();persist();toast('Obiettivo aggiunto');
+});
+['fSearch','fAccount','fType'].forEach(id=>$(id).addEventListener('input',renderFilteredMovements));
+
+window.repay=id=>{
+  const l=db.loans.find(x=>x.id===id);if(!l)return;const max=remaining(l),raw=prompt(`Quanto ti è stato restituito? Residuo: ${euro(max)}`);
+  if(raw===null)return;const amount=Number(raw.replace(',','.'));if(!Number.isFinite(amount)||amount<=0||amount>max){alert('Importo non valido.');return}
+  const date=prompt('Data rimborso (AAAA-MM-GG)',today());if(!date)return;
+  l.repayments.push({id:crypto.randomUUID(),amount,date});addMovement('otherin',amount,date,'Rimborso prestito','Rimborso da '+l.person,l.id,l.account||'portafogli');
+  persist();toast('Rimborso registrato');
+};
+window.editDue=id=>{const l=db.loans.find(x=>x.id===id);if(!l)return;const d=prompt('Nuova scadenza (AAAA-MM-GG)',l.due||'');if(d===null)return;if(d&&!/^\d{4}-\d{2}-\d{2}$/.test(d)){alert('Data non valida');return}l.due=d;persist()};
+window.deleteMovement=id=>{
+  const target=db.movements.find(m=>m.id===id);if(!target)return;const isTr=isTransfer(target)&&target.link;
+  if(!confirm(isTr?'Eliminare questo giroconto?':'Eliminare questo movimento?'))return;
+  db.movements=isTr?db.movements.filter(m=>m.link!==target.link):db.movements.filter(m=>m.id!==id);
+  if(activeDetailAcc&&$('accountDetailModal').classList.contains('open'))openAccountDetail(activeDetailAcc);
+  persist();toast('Movimento eliminato');
+};
+window.deleteLoan=id=>{if(!confirm('Eliminare il prestito e i movimenti collegati?'))return;db.loans=db.loans.filter(l=>l.id!==id);db.movements=db.movements.filter(m=>m.link!==id);persist()};
+window.deleteSaving=id=>{if(confirm('Eliminare questo obiettivo?')){db.savings=db.savings.filter(s=>s.id!==id);persist()}};
+
+/* Backup */
+$('exportBtn').onclick=()=>{
+  const exportData={accounts:db.accounts,categories:db.categories,subscriptions:db.subscriptions,movements:db.movements,loans:db.loans,savings:db.savings,appearance:db.appearance};
+  const blob=new Blob([JSON.stringify(exportData,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='saldo-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href);
+};
+$('importBtn').onclick=()=>{
+  const f=$('importFile').files[0];if(!f){alert('Seleziona un file JSON.');return}
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(!Array.isArray(d.movements)||!Array.isArray(d.loans)||!Array.isArray(d.savings))throw Error();
+      if(!confirm('Sostituire i dati attuali con quelli del backup?'))return;
+      const sec=db.security;db=normalizeDB(d);db.security=sec;applyAppIcon();persist();toast('Backup importato');
+    }catch(e){alert('File non valido.')}
+  };
+  r.readAsText(f);
+};
+$('clearBtn').onclick=()=>{if(confirm('Cancellare definitivamente tutti i dati?')){db=emptyDB();applyAppIcon();persist();toast('Dati cancellati')}};
+
+/* Security PIN */
+async function sha256(str){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('')}
+function renderSecurityUI(){
+  const hasPin=Boolean(db.security.pinHash);
+  $('lockNowBtn').style.display=hasPin?'inline-flex':'none';
+  $('autoLockWrap').style.display=hasPin?'block':'none';
+  $('autoLockSelect').value=db.security.autoLock||'hidden';
+  $('securityStatus').innerHTML=`<div class="row"><div><div class="item-title">${hasPin?'Protezione PIN attiva':'Nessun blocco attivo'}</div><div class="item-sub">${hasPin?`PIN a ${db.security.pinLength} cifre`:'Chiunque usi questo dispositivo può aprire l\'app'}</div></div><span class="pill ${hasPin?'done':''}">${hasPin?'Protetto':'Aperto'}</span></div>`;
+  $('securityActions').innerHTML=hasPin?`<button class="btn secondary sm" onclick="openModal('pinModal')">Cambia PIN</button><button class="btn danger sm" onclick="disablePin()">Disattiva PIN</button>`:`<button class="btn sm" onclick="openModal('pinModal')">Attiva PIN</button>`;
+}
+$('autoLockSelect').addEventListener('change',e=>{db.security.autoLock=e.target.value;persist();toast('Preferenza salvata')});
+$('pinForm').addEventListener('submit',async e=>{
+  e.preventDefault();const len=Number($('pinLen').value),p1=$('pinNew').value.trim(),p2=$('pinConf').value.trim();
+  if(!new RegExp(`^\\d{${len}}$`).test(p1)){alert(`Inserisci ${len} cifre numeriche.`);return}
+  if(p1!==p2){alert('I due PIN non corrispondono.');return}
+  db.security.pinHash=await sha256(p1);db.security.pinLength=len;$('pinForm').reset();closeModal('pinModal');persist();toast('PIN attivato');
+});
+window.disablePin=()=>{if(!confirm('Disattivare il PIN?'))return;db.security.pinHash=null;persist();toast('PIN disattivato')};
+function showLockScreen(){if(!db.security.pinHash)return;isLocked=true;pinBuffer='';$('lockError').textContent='';renderPinDots();$('lockScreen').classList.add('open')}
+function unlockApp(){isLocked=false;pinBuffer='';$('lockScreen').classList.remove('open')}
+function renderPinDots(){const len=db.security.pinLength||4;$('pinDots').innerHTML=Array.from({length:len},(_,i)=>`<div class="pin-dot ${i<pinBuffer.length?'filled':''}"></div>`).join('')}
+document.querySelectorAll('.key-btn[data-key]').forEach(btn=>btn.addEventListener('click',async()=>{
+  if(!isLocked)return;const k=btn.dataset.key;
+  if(k==='del'){pinBuffer=pinBuffer.slice(0,-1);renderPinDots();return}
+  const len=db.security.pinLength||4;if(pinBuffer.length>=len)return;
+  pinBuffer+=k;renderPinDots();
+  if(pinBuffer.length===len){
+    if(await sha256(pinBuffer)===db.security.pinHash)unlockApp();
+    else{$('lockError').textContent='PIN errato, riprova';$('pinDots').classList.add('shake');setTimeout(()=>{$('pinDots').classList.remove('shake');pinBuffer='';renderPinDots()},350)}
+  }
+}));
+$('lockNowBtn').onclick=showLockScreen;
+document.addEventListener('visibilitychange',()=>{
+  if(!db.security.pinHash)return;
+  if(document.hidden){lastHiddenAt=Date.now();if(db.security.autoLock==='hidden')showLockScreen()}
+  else if(db.security.autoLock==='1m'&&lastHiddenAt&&Date.now()-lastHiddenAt>60000)showLockScreen();
+});
+
+['mDate','lDate','sDate','tDate'].forEach(id=>$(id).value=today());
+applyAppIcon();render();
+if(db.security.pinHash)showLockScreen();
+</script>
+</body>
+</html>
