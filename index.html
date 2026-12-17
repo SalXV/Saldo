@@ -358,7 +358,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;width:100%;max-widt
     <div class="hero">
       <div class="hero-top">
         <div>
-          <div class="eyebrow">Disponibilità Totale</div>
+          <div class="eyebrow" id="balanceLabel">Disponibilità Totale</div>
           <div class="hero-balance num" id="balance">€ 0,00</div>
         </div>
         <button class="icon-pill" onclick="openAddCardModal()">+ Carta</button>
@@ -769,7 +769,7 @@ function emptyDB(){
     categories:[...DEFAULT_CATEGORIES],
     subscriptions:[],
     movements:[],loans:[],savings:[],
-    appearance:{iconStyle:'emerald',customIcon:null},
+    appearance:{iconStyle:'emerald',customIcon:null,hideVault:false},
     security:{pinHash:null,pinLength:4,biometricId:null,autoLock:'hidden'}
   };
 }
@@ -944,14 +944,25 @@ window.applyPreset=(idx,el)=>{
 function renderSwatches(){$('swatchRow').innerHTML=THEMES.map(t=>`<div class="swatch ${t.id} ${selectedTheme===t.id?'active':''}" title="${t.label}" onclick="pickTheme('${t.id}')"></div>`).join('')}
 window.pickTheme=id=>{selectedTheme=id;renderSwatches()};
 
+window.toggleVaultPrivacy=()=>{
+  db.appearance.hideVault=!db.appearance.hideVault;
+  persist();
+  if(activeDetailAcc==='cassaforte'&&$('accountDetailModal').classList.contains('open'))openAccountDetail('cassaforte');
+  toast(db.appearance.hideVault?'Saldo Cassaforte nascosto':'Saldo Cassaforte visibile');
+};
+
 function cardHTML(acc,clickable=true){
   const tMeta=THEMES.find(t=>t.id===acc.theme)||{light:false},bal=accountBalance(acc.id);
+  const isHiddenVault=acc.id==='cassaforte'&&db.appearance.hideVault;
   const tag=acc.id==='portafogli'?'Contanti':acc.id==='cassaforte'?'Risparmio':(acc.last4?`•••• ${safe(acc.last4)}`:'Carta / Conto');
+  const rightTag=acc.id==='cassaforte'
+    ?`<button type="button" class="w-card-tag" style="border:0;color:inherit;font:inherit;font-size:11px;font-weight:650;cursor:pointer" onclick="event.stopPropagation();toggleVaultPrivacy()">${isHiddenVault?'👁️ Mostra':'🙈 Nascondi'}</button>`
+    :`<div class="w-card-tag">${tag}</div>`;
   const nfc=`<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="opacity:.75"><path d="M6 8.5a7 7 0 0 1 0 7M10 6a11 11 0 0 1 0 12M14 3.5a15 15 0 0 1 0 17"/></svg>`;
   return `<div class="w-card ${safe(acc.theme)} ${tMeta.light?'theme-light':''}" ${clickable?`onclick="openAccountDetail('${acc.id}')"`:''}>
     <div class="w-card-top"><div><div class="w-card-name">${safe(acc.name)}</div><div class="w-card-sub">${safe(acc.subtitle||'')}</div></div>${nfc}</div>
     <div class="w-card-mid">${acc.last4?`•••• •••• •••• ${safe(acc.last4)}`:(acc.builtin?'SEZIONE PERSONALE':'CONTO COLLEGATO')}</div>
-    <div class="w-card-bot"><div class="w-card-bal num">${euro(bal)}</div><div class="w-card-tag">${tag}</div></div>
+    <div class="w-card-bot"><div class="w-card-bal num">${isHiddenVault?'••••••':euro(bal)}</div>${rightTag}</div>
   </div>`;
 }
 
@@ -964,6 +975,7 @@ window.openAccountDetail=id=>{
     <button class="btn sm" onclick="closeModal('accountDetailModal');openMoveModal('income','${id}')">+ Entrata</button>
     <button class="btn sm secondary" onclick="closeModal('accountDetailModal');openMoveModal('expense','${id}')">− Spesa</button>
     <button class="btn sm secondary" onclick="closeModal('accountDetailModal');openTransferModal('${id}')">⇄ Giroconto</button>
+    ${id==='cassaforte'?`<button class="btn sm secondary" onclick="toggleVaultPrivacy()">${db.appearance.hideVault?'👁️ Mostra saldo':'🙈 Nascondi saldo'}</button>`:''}
     ${!acc.builtin?`<button class="btn sm secondary" onclick="closeModal('accountDetailModal');openAddCardModal('${id}')">Modifica</button><button class="btn sm danger" onclick="deleteAccount('${id}')">Elimina</button>`:''}`;
   const movs=db.movements.filter(m=>accountOf(m)===id).sort((a,b)=>b.date.localeCompare(a.date));
   $('adMovements').innerHTML=movs.length?movs.map(m=>movementHTML(m,true)).join(''):'<div class="empty">Nessun movimento su questo conto.</div>';
@@ -1143,13 +1155,17 @@ function loanHTML(l,full){
 function render(){
   populateAccountSelects();populateCategories();renderIconChoices();
   const month=today().slice(0,7);
-  $('balance').textContent=euro(db.movements.reduce((s,m)=>s+signed(m),0));
+  const hideV=Boolean(db.appearance.hideVault);
+  const totalBal=db.movements.reduce((s,m)=>s+signed(m),0);
+  const visibleBal=hideV?totalBal-accountBalance('cassaforte'):totalBal;
+  $('balanceLabel').textContent=hideV?'Disponibilità (Cassaforte nascosta)':'Disponibilità Totale';
+  $('balance').textContent=euro(visibleBal);
   $('monthIn').textContent=euro(db.movements.filter(m=>!isTransfer(m)&&m.date?.startsWith(month)&&signed(m)>0).reduce((s,m)=>s+signed(m),0));
   $('monthOut').textContent=euro(-db.movements.filter(m=>!isTransfer(m)&&m.date?.startsWith(month)&&signed(m)<0).reduce((s,m)=>s+signed(m),0));
   $('toRecover').textContent=euro(db.loans.reduce((s,l)=>s+remaining(l),0));
   $('savings').textContent=euro(db.savings.reduce((s,x)=>s+Number(x.amount),0));
 
-  const posAccs=db.accounts.map(a=>({a,val:Math.max(0,accountBalance(a.id))})).filter(x=>x.val>0);
+  const posAccs=db.accounts.filter(a=>!(hideV&&a.id==='cassaforte')).map(a=>({a,val:Math.max(0,accountBalance(a.id))})).filter(x=>x.val>0);
   const posSum=posAccs.reduce((s,x)=>s+x.val,0);
   const segColors=['#16a34a','#0f172a','#eab308','#dc2626','#2563eb','#7c3aed','#0891b2'];
   $('distBar').innerHTML=posSum>0?posAccs.map((x,i)=>`<div class="dist-seg" style="width:${(x.val/posSum*100).toFixed(1)}%;background:${segColors[i%segColors.length]}"></div>`).join(''):'<div class="dist-seg" style="width:100%;background:#e5e7eb"></div>';
